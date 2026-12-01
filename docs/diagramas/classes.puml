@@ -1,0 +1,126 @@
+@startuml classes
+!include _estilo.iuml
+hide circle
+hide empty methods
+skinparam nodesep 35
+skinparam ranksep 45
+
+class Unidade {
+  identificacao : Texto
+  inadimplente : Booleano
+}
+
+class Usuario {
+  nome : Texto
+  email : Texto
+  senhaHash : Texto
+  perfil : Perfil
+  ativo : Booleano
+  --
+  {perfil = MORADOR implica
+   unidade definida}
+}
+
+class AreaComum {
+  nome : Texto
+  taxa : Dinheiro
+  ativa : Booleano
+}
+
+class Reserva {
+  data : Data
+  status : StatusReserva
+  valorTaxa : Dinheiro
+  taxaPaga : Booleano
+  termoAssinado : Booleano
+  criadaEm : DataHora
+  canceladaEm : DataHora [0..1]
+  --
+  {ativa: status = CONFIRMADA ou AGUARDANDO}
+  {RN04: no máximo uma reserva ativa
+   por área e data, sempre o dia inteiro}
+  {RN01: no máximo uma reserva ativa
+   por unidade em cada mês}
+  {RN07: taxaPaga ou termoAssinado
+   implica status = CONFIRMADA}
+}
+
+class Ocorrencia {
+  titulo : Texto
+  descricao : Texto
+  prioridade : Prioridade
+  estado : EstadoOcorrencia
+  abertaEm : DataHora
+  resposta : Texto [0..1]
+  primeiraRespostaEm : DataHora [0..1]
+  resolvidaEm : DataHora [0..1]
+  --
+  {estado = RESOLVIDA implica resposta definida}
+  {RN05: prazo de resposta contado de
+   abertaEm conforme a prioridade}
+}
+
+class Comunicado {
+  titulo : Texto
+  texto : Texto
+  publicadoEm : DataHora
+}
+
+class LeituraComunicado {
+  lidoEm : DataHora
+  --
+  {uma por usuário
+   e comunicado}
+}
+
+class RegistroAuditoria {
+  quando : DataHora
+  acao : Texto
+  entidade : Texto
+  entidadeId : Inteiro [0..1]
+  detalhe : Texto
+  --
+  {só inclusão: nunca é
+   alterado nem apagado}
+}
+
+enum Perfil {
+  SINDICO
+  MORADOR
+}
+enum StatusReserva {
+  CONFIRMADA
+  AGUARDANDO
+  CANCELADA
+}
+enum Prioridade {
+  ALTA
+  MEDIA
+  BAIXA
+}
+enum EstadoOcorrencia {
+  ABERTA
+  EM_ANDAMENTO
+  RESOLVIDA
+}
+
+Unidade "0..1" -- "0..*" Usuario : mora em <
+Unidade "1" -- "0..*" Reserva : tem >
+Unidade "1" -- "0..*" Ocorrencia : tem >
+AreaComum "1" -- "0..*" Reserva : recebe >
+Usuario "1" -- "0..*" Reserva : solicita >
+Usuario "1" -- "0..*" Ocorrencia : registra >
+Usuario "1" --- "0..*" Comunicado : publica >
+Usuario "0..1" --- "0..*" RegistroAuditoria : executa >
+Comunicado "1" -- "0..*" LeituraComunicado : tem >
+Usuario "1" -- "0..*" LeituraComunicado : lê >
+
+Reserva -[hidden]- Comunicado
+Ocorrencia -[hidden]- RegistroAuditoria
+Comunicado -[hidden]- Perfil
+LeituraComunicado -[hidden]- StatusReserva
+Comunicado -[hidden]- StatusReserva
+RegistroAuditoria -[hidden]- Prioridade
+RegistroAuditoria -[hidden]- EstadoOcorrencia
+
+@enduml

@@ -1,0 +1,26 @@
+@startuml atividade_reserva
+!include _estilo.iuml
+start
+:Usuário escolhe área e data;
+:Sistema trava o banco para escrita;
+:Carrega unidade, área e reservas\nativas da área e da unidade;
+:Confere RN01, RN03 e RN04;
+if (Alguma regra\ndescumprida?) then (sim)
+  :Registra "reserva recusada"\nno histórico;
+  :Mostra o motivo de cada regra;
+else (não)
+  if (Unidade em atraso\n(RN02)?) then (sim)
+    :Grava reserva aguardando\nregularização, com o valor\nda taxa do dia (RN07);
+    :Registra "reserva aguardando"\nno histórico;
+    note right
+      Confirmada quando o síndico
+      marca a unidade como em dia
+    end note
+  else (não)
+    :Grava reserva confirmada,\ncom o valor da taxa\ndo dia (RN07);
+    :Registra "reserva confirmada"\nno histórico;
+  endif
+endif
+:Libera o banco;
+stop
+@enduml

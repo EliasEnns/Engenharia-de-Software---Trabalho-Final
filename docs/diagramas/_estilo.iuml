@@ -1,0 +1,43 @@
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam ArrowColor #2B3A40
+skinparam ArrowFontSize 11
+skinparam NoteBackgroundColor #FBF6E6
+skinparam NoteBorderColor #B79A4A
+skinparam NoteFontSize 11
+skinparam class {
+  BackgroundColor white
+  BorderColor #1C5A5E
+  HeaderBackgroundColor #E3EEEE
+  FontStyle bold
+  AttributeFontSize 11
+}
+skinparam usecase {
+  BackgroundColor #E3EEEE
+  BorderColor #1C5A5E
+}
+skinparam actor {
+  BackgroundColor white
+  BorderColor #1C5A5E
+}
+skinparam package {
+  BorderColor #1C5A5E
+  BackgroundColor #F7FAFA
+  FontStyle bold
+}
+skinparam rectangle {
+  BorderColor #1C5A5E
+  BackgroundColor white
+}
+skinparam state {
+  BackgroundColor #E3EEEE
+  BorderColor #1C5A5E
+}
+skinparam activity {
+  BackgroundColor #E3EEEE
+  BorderColor #1C5A5E
+  DiamondBackgroundColor white
+  DiamondBorderColor #1C5A5E
+}

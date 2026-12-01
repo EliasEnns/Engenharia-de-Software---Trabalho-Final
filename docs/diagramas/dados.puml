@@ -1,0 +1,100 @@
+@startuml dados
+!include _estilo.iuml
+hide circle
+hide empty methods
+skinparam linetype ortho
+
+entity unidade {
+  * id : INTEGER <<PK>>
+  --
+  * identificacao : TEXT <<UNIQUE>>
+  * inadimplente : INTEGER (0/1)
+}
+
+entity usuario {
+  * id : INTEGER <<PK>>
+  --
+  * nome : TEXT
+  * email : TEXT <<UNIQUE>>
+  * senha_hash : TEXT
+  * perfil : TEXT
+  unidade_id : INTEGER <<FK>>
+  * ativo : INTEGER (0/1)
+}
+
+entity area_comum {
+  * id : INTEGER <<PK>>
+  --
+  * nome : TEXT <<UNIQUE>>
+  * taxa_centavos : INTEGER
+  * ativa : INTEGER (0/1)
+}
+
+entity reserva {
+  * id : INTEGER <<PK>>
+  --
+  * area_id : INTEGER <<FK>>
+  * unidade_id : INTEGER <<FK>>
+  * data : TEXT (AAAA-MM-DD)
+  * status : TEXT
+  * valor_taxa_centavos : INTEGER
+  * taxa_paga : INTEGER (0/1)
+  * termo_assinado : INTEGER (0/1)
+  * solicitada_por : INTEGER <<FK>>
+  * criada_em : TEXT
+  cancelada_em : TEXT
+}
+
+entity ocorrencia {
+  * id : INTEGER <<PK>>
+  --
+  * unidade_id : INTEGER <<FK>>
+  * registrada_por : INTEGER <<FK>>
+  * titulo : TEXT
+  * descricao : TEXT
+  * prioridade : TEXT
+  * estado : TEXT
+  * aberta_em : TEXT
+  resposta : TEXT
+  primeira_resposta_em : TEXT
+  resolvida_em : TEXT
+}
+
+entity comunicado {
+  * id : INTEGER <<PK>>
+  --
+  * titulo : TEXT
+  * texto : TEXT
+  * publicado_por : INTEGER <<FK>>
+  * publicado_em : TEXT
+}
+
+entity leitura_comunicado {
+  * comunicado_id : INTEGER <<PK, FK>>
+  * usuario_id : INTEGER <<PK, FK>>
+  --
+  * lido_em : TEXT
+}
+
+entity auditoria {
+  * id : INTEGER <<PK>>
+  --
+  * quando : TEXT
+  usuario_id : INTEGER <<FK>>
+  * acao : TEXT
+  * entidade : TEXT
+  entidade_id : INTEGER
+  * detalhe : TEXT
+}
+
+unidade |o--o{ usuario
+unidade ||--o{ reserva
+area_comum ||--o{ reserva
+usuario ||--o{ reserva
+unidade ||--o{ ocorrencia
+usuario ||--o{ ocorrencia
+usuario ||--o{ comunicado
+comunicado ||--o{ leitura_comunicado
+usuario ||--o{ leitura_comunicado
+usuario |o--o{ auditoria
+@enduml

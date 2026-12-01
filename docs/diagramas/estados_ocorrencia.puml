@@ -1,0 +1,20 @@
+@startuml estados_ocorrencia
+!include _estilo.iuml
+hide empty description
+left to right direction
+
+[*] --> Aberta : morador registra\n(prioridade média)
+Aberta --> EmAndamento : síndico assume
+Aberta --> Resolvida : síndico resolve\n[resposta registrada]
+EmAndamento --> Resolvida : síndico resolve\n[resposta registrada]
+Resolvida --> [*]
+
+state "Em andamento" as EmAndamento
+
+note bottom of Aberta
+  Em qualquer estado antes de resolvida:
+  sem primeira resposta depois do prazo
+  (4 h, 72 h ou 7 dias), a ocorrência
+  aparece como atrasada.
+end note
+@enduml

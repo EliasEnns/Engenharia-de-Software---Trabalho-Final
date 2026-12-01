@@ -1,0 +1,37 @@
+@startuml pacotes
+!include _estilo.iuml
+skinparam packageStyle folder
+skinparam card {
+  BorderColor #F7FAFA
+  BackgroundColor #F7FAFA
+  FontSize 11
+}
+skinparam database {
+  BorderColor #1C5A5E
+  BackgroundColor white
+}
+
+package "web  (rotas Flask, sessão e telas)" as web {
+  card "rotas_autenticacao    rotas_painel    rotas_reservas\nrotas_ocorrencias    rotas_mural    rotas_cadastro\nrotas_auditoria    seguranca    telas (HTML)    estatico (CSS)" as w
+}
+
+package "servicos  (casos de uso)" as servicos {
+  card "autenticacao    reservas    ocorrencias\nmural    cadastro    auditoria    erros" as s
+}
+
+package "dominio  (regras puras)" as dominio {
+  card "regras_reserva\nregras_ocorrencia" as d
+}
+
+package "persistencia  (SQL)" as persistencia {
+  card "repositorios    banco\ncopia    esquema.sql" as p
+}
+
+database "SQLite\nsolar.db" as sqlite
+
+web -down-> servicos : chama os casos de uso
+servicos -down-> dominio : aplica as regras
+servicos -down-> persistencia : lê e grava
+web ..> persistencia : leituras simples\npara montar telas
+persistencia -down-> sqlite
+@enduml

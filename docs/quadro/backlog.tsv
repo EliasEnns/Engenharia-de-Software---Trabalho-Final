@@ -1,0 +1,24 @@
+Título	História	Prioridade	Iteração	Horas
+Estrutura do projeto em camadas, banco e esquema de dados	Base	Must	1	3
+Entrada, sessão e perfis de síndico e morador	HU01	Must	1	4
+Cadastro de unidades e moradores	HU02	Must	1	4
+Cadastro de áreas comuns com taxa de uso	HU03	Must	1	2
+Marcação da unidade em atraso ou em dia	HU04	Must	1	2
+Testes do cadastro e do controle de acesso	HU01 a HU04	Must	1	2
+Regras de reserva RN01, RN03, RN04 e RN06 como funções testadas	HU06, HU07	Must	2	4
+Pedido de reserva com resposta na hora	HU06	Must	2	4
+Agenda mensal de cada área	HU05	Must	2	3
+Cancelamento de reserva com a RN06	HU07	Must	2	2
+Pedido que aguarda regularização e confirmação ao ficar em dia	HU08	Must	2	3
+Testes de integração das reservas	HU05 a HU08	Must	2	2
+Regras de ocorrência da RN05 como funções testadas	HU13	Must	3	3
+Registro e acompanhamento de ocorrências com a RN08	HU11, HU12	Must	3	4
+Tratamento pelo síndico e sinalização das atrasadas	HU13	Must	3	4
+Mural de comunicados	HU14, HU15	Must	3	3
+Página inicial por perfil	HU08, HU12, HU15	Must	3	3
+Reserva e ocorrência em nome de uma unidade	HU09	Should	4	2
+Conferência de taxa, termo e checklist	HU10	Should	4	2
+Histórico de ações e exportação	HU16	Should	4	4
+Leitura dos comunicados e indicador de não lidos	HU14, HU17	Should	4	3
+Testes de sistema e de desempenho	Todas	Should	4	4
+Ajustes da segunda entrevista nas regras e nas telas	Todas	Should	4	3

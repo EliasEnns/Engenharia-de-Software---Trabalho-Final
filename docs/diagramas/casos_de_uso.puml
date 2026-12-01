@@ -1,0 +1,56 @@
+@startuml casos_de_uso
+!include _estilo.iuml
+left to right direction
+
+actor "Morador" as Morador
+actor "Síndico" as Sindico
+
+rectangle "Sistema de reservas e ocorrências" {
+  usecase "Entrar no sistema" as UC01
+  usecase "Consultar agenda\nde uma área" as UC05
+  usecase "Solicitar reserva" as UC06
+  usecase "Cancelar reserva" as UC07
+  usecase "Registrar ocorrência" as UC11
+  usecase "Acompanhar\nocorrências" as UC12
+  usecase "Ler o mural" as UC15
+
+  usecase "Verificar regras\nde reserva" as UCR
+  usecase "Reservar em nome\nde uma unidade" as UC09
+  usecase "Conferir taxa,\ntermo e checklist" as UC10
+  usecase "Tratar ocorrência" as UC13
+  usecase "Publicar comunicado" as UC14
+  usecase "Manter unidades,\nmoradores e áreas" as UC02
+  usecase "Marcar unidade\nem atraso ou em dia" as UC04
+  usecase "Confirmar reservas\nque aguardavam" as UC08
+  usecase "Consultar e exportar\no histórico" as UC16
+}
+
+Morador --> UC01
+Morador --> UC05
+Morador --> UC06
+Morador --> UC07
+Morador --> UC11
+Morador --> UC12
+Morador --> UC15
+
+UC01 -[hidden]-> UC02
+UC05 -[hidden]-> UC04
+UC07 -[hidden]-> UC10
+UC11 -[hidden]-> UC13
+UC12 -[hidden]-> UC14
+UC15 -[hidden]-> UC16
+
+UC06 ..> UCR : <<include>>
+UC04 ..> UC08 : <<include>>
+UCR <. UC09 : <<include>>
+
+UC02 <-- Sindico
+UC04 <-- Sindico
+UC09 <-- Sindico
+UC10 <-- Sindico
+UC13 <-- Sindico
+UC14 <-- Sindico
+UC16 <-- Sindico
+
+Morador <|-- Sindico
+@enduml
