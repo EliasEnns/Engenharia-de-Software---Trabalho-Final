@@ -48,6 +48,8 @@ def agenda():
     try:
         ano, mes = map(int, request.args.get("mes", "").split("-"))
         date(ano, mes, 1)
+        if not 2000 <= ano <= 2100:
+            raise ValueError("ano fora da faixa")
     except ValueError:
         ano, mes = hoje.year, hoje.month
     anterior = (ano, mes - 1) if mes > 1 else (ano - 1, 12)
