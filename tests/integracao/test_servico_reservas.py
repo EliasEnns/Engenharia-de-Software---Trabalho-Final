@@ -117,6 +117,37 @@ def test_ca06_6_recusa_traz_todas_as_regras_e_fica_no_historico(db, cenario):
     assert "RN03, RN04" in ultimo["detalhe"]
 
 
+def test_ca06_4_conferencia_e_gravacao_acontecem_com_o_banco_travado(
+        db, cenario, app, monkeypatch):
+    """Defeito D05: dois pedidos simultâneos não podem passar juntos.
+
+    Enquanto um pedido está sendo conferido, outra conexão não consegue
+    gravar. Assim a conferência e a gravação valem como um passo só.
+    """
+    from solar.dominio import regras_reserva
+    from solar.persistencia import banco
+
+    outra = banco.conectar(app.config["BANCO"])
+    outra.execute("PRAGMA busy_timeout = 0")
+    tentativa = {}
+    original = regras_reserva.verificar_reserva
+
+    def conferir_e_tentar_gravar_por_fora(**dados):
+        try:
+            outra.execute("UPDATE unidade SET inadimplente = inadimplente")
+            outra.commit()
+            tentativa["gravou"] = True
+        except sqlite3.OperationalError:
+            tentativa["gravou"] = False
+        return original(**dados)
+
+    monkeypatch.setattr(regras_reserva, "verificar_reserva",
+                        conferir_e_tentar_gravar_por_fora)
+    assert pedir(db, cenario.ana, cenario.salao, em(10)).aceita
+    outra.close()
+    assert tentativa == {"gravou": False}
+
+
 # -------------------------------------------- aguardando regularização
 
 def test_ca08_1_unidade_em_atraso_segura_o_dia_aguardando(db, cenario):
