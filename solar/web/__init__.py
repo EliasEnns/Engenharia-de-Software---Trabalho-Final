@@ -3,12 +3,12 @@ from flask import render_template
 
 from .. import formatos
 from ..servicos.erros import NaoEncontrado, SemPermissao
-from . import rotas_autenticacao, rotas_painel, seguranca
+from . import rotas_autenticacao, rotas_cadastro, rotas_painel, seguranca
 
 
 def registrar(app):
     seguranca.registrar(app)
-    for modulo in (rotas_autenticacao, rotas_painel):
+    for modulo in (rotas_autenticacao, rotas_painel, rotas_cadastro):
         app.register_blueprint(modulo.bp)
 
     app.jinja_env.filters.update(

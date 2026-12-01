@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Moradores{% endblock %}
+{% block conteudo %}
+<h1>Cadastro</h1>
+{% set aba = 'moradores' %}{% include "cadastro/_abas.html" %}
+
+<section class="cartao">
+  <h2>Novo usuário</h2>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="nome">Nome</label>
+    <input type="text" id="nome" name="nome" required>
+    <label for="email">E-mail</label>
+    <input type="email" id="email" name="email" required>
+    <label for="senha">Senha inicial (mínimo de 8 caracteres)</label>
+    <input type="text" id="senha" name="senha" minlength="8" required autocomplete="off">
+    <label for="perfil">Perfil</label>
+    <select id="perfil" name="perfil">
+      <option value="morador">Morador</option>
+      <option value="sindico">Síndico</option>
+    </select>
+    <label for="unidade">Unidade</label>
+    <select id="unidade" name="unidade">
+      <option value="">Sem unidade (síndico externo)</option>
+      {% for u in unidades %}<option value="{{ u.id }}">{{ u.identificacao }}</option>{% endfor %}
+    </select>
+    <div class="acoes"><button type="submit">Cadastrar</button></div>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Usuários</h2>
+  <ul class="lista">
+    {% for u in usuarios %}
+    <li>
+      <form class="linha" method="post" action="{{ url_for('cadastro.acesso', usuario_id=u.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <span class="titulo">{{ u.nome }}</span>
+        <span class="suave">{{ u.email }}</span>
+        <span class="selo">{{ "Síndico" if u.perfil == 'sindico' else "Morador" }}{% if u.unidade %} · {{ u.unidade }}{% endif %}</span>
+        {% if u.ativo %}
+        <input type="hidden" name="ativo" value="0">
+        {% if u.id != usuario.id %}<button type="submit" class="perigo pequeno">Desativar acesso</button>{% endif %}
+        {% else %}
+        <span class="selo erro">Sem acesso</span>
+        <input type="hidden" name="ativo" value="1">
+        <button type="submit" class="secundario pequeno">Reativar</button>
+        {% endif %}
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

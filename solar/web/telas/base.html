@@ -12,6 +12,9 @@
     {% if usuario %}
     <nav aria-label="Principal">
       <a href="{{ url_for('painel.inicio') }}">Início</a>
+      {% if sindico %}
+      <a href="{{ url_for('cadastro.unidades') }}">Cadastro</a>
+      {% endif %}
     </nav>
     <form class="conta" method="post" action="{{ url_for('autenticacao.sair') }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">

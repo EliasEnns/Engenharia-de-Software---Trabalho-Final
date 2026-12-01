@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Áreas comuns{% endblock %}
+{% block conteudo %}
+<h1>Cadastro</h1>
+{% set aba = 'areas' %}{% include "cadastro/_abas.html" %}
+
+<section class="cartao">
+  <h2>Nova área comum</h2>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="nome">Nome</label>
+    <input type="text" id="nome" name="nome" required>
+    <label for="taxa">Taxa de uso em reais (0 se não houver)</label>
+    <input type="text" id="taxa" name="taxa" value="0,00" inputmode="decimal">
+    <div class="acoes"><button type="submit">Cadastrar</button></div>
+  </form>
+</section>
+
+{% for a in areas %}
+<section class="cartao">
+  <h2>{{ a.nome }} {% if not a.ativa %}<span class="selo erro">Inativa</span>{% endif %}</h2>
+  <form method="post" action="{{ url_for('cadastro.alterar_area', area_id=a.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="taxa{{ a.id }}">Taxa de uso em reais</label>
+    <input type="text" id="taxa{{ a.id }}" name="taxa" value="{{ (a.taxa_centavos|reais)[3:] }}" inputmode="decimal">
+    <label class="marcar"><input type="checkbox" name="ativa" {{ "checked" if a.ativa }}> Aceita novas reservas</label>
+    <div class="acoes"><button type="submit" class="secundario">Salvar</button></div>
+  </form>
+  <p class="suave" style="margin-top:.6rem">Mudar a taxa vale para as próximas reservas. As já confirmadas guardam o valor do dia do pedido.</p>
+</section>
+{% endfor %}
+{% endblock %}
