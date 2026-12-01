@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Registrar ocorrência{% endblock %}
+{% block conteudo %}
+<h1>Registrar ocorrência</h1>
+<div class="cartao">
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    {% if sindico %}
+    <label for="unidade">Registrar em nome da unidade</label>
+    <select id="unidade" name="unidade">
+      {% for u in unidades %}
+      <option value="{{ u.id }}" {{ "selected" if u.id == usuario.unidade_id }}>{{ u.identificacao }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    <label for="titulo">Assunto</label>
+    <input type="text" id="titulo" name="titulo" maxlength="120" required>
+    <label for="descricao">O que aconteceu</label>
+    <textarea id="descricao" name="descricao" required></textarea>
+    <div class="acoes">
+      <button type="submit">Registrar</button>
+      <a class="botao secundario" href="{{ url_for('ocorrencias.lista') }}">Voltar</a>
+    </div>
+  </form>
+</div>
+<p class="suave">A ocorrência fica visível só para a sua unidade e para o síndico. Ela vale como reclamação por escrito, como pede o regimento.</p>
+{% endblock %}

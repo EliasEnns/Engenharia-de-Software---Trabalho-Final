@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Ocorrência{% endblock %}
+{% block conteudo %}
+<h1>{{ o.titulo }}</h1>
+<section class="cartao">
+  <div class="selos">
+    <span class="selo {{ 'ok' if o.estado == 'resolvida' }}">{{ NOME_ESTADO[o.estado] }}</span>
+    <span class="selo">Prioridade {{ NOME_PRIORIDADE[o.prioridade]|lower }}</span>
+    {% if o.atrasada %}<span class="selo erro">Atrasada</span>{% endif %}
+    {% if o.respondida_fora_do_prazo %}<span class="selo aviso">Respondida fora do prazo</span>{% endif %}
+  </div>
+  <p class="suave">
+    Unidade {{ o.unidade }} · registrada por {{ o.autor }} em {{ o.aberta_em|data_hora_br }}.
+    {% if o.primeira_resposta_em %}Primeira resposta em {{ o.primeira_resposta_em|data_hora_br }}.
+    {% else %}Prazo da primeira resposta: {{ o.limite_resposta|data_hora_br }}.{% endif %}
+    {% if o.resolvida_em %}Resolvida em {{ o.resolvida_em|data_hora_br }}.{% endif %}
+  </p>
+  <p style="white-space:pre-line">{{ o.descricao }}</p>
+</section>
+
+<section class="cartao">
+  <h2>Resposta do síndico</h2>
+  {% if o.resposta %}
+  <p style="white-space:pre-line">{{ o.resposta }}</p>
+  {% else %}
+  <p class="suave">Ainda sem resposta.</p>
+  {% endif %}
+</section>
+
+{% if sindico and o.estado != 'resolvida' %}
+<section class="cartao">
+  <h2>Tratar ocorrência</h2>
+  <form method="post" action="{{ url_for('ocorrencias.tratar', ocorrencia_id=o.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="prioridade">Prioridade</label>
+    <select id="prioridade" name="prioridade">
+      {% for p in regras.PRIORIDADES %}
+      <option value="{{ p }}" {{ "selected" if p == o.prioridade }}>{{ NOME_PRIORIDADE[p] }}</option>
+      {% endfor %}
+    </select>
+    <label for="estado">Estado</label>
+    <select id="estado" name="estado">
+      <option value="{{ o.estado }}" selected>{{ NOME_ESTADO[o.estado] }}</option>
+      {% for e in regras.ESTADOS if e in regras.TRANSICOES[o.estado] %}
+      <option value="{{ e }}">{{ NOME_ESTADO[e] }}</option>
+      {% endfor %}
+    </select>
+    <label for="resposta">Resposta ao morador</label>
+    <textarea id="resposta" name="resposta">{{ o.resposta or "" }}</textarea>
+    <div class="acoes"><button type="submit">Salvar</button></div>
+  </form>
+</section>
+{% endif %}
+
+<a class="botao secundario" href="{{ url_for('ocorrencias.lista') }}">Voltar às ocorrências</a>
+{% endblock %}

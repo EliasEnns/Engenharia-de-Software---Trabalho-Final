@@ -263,6 +263,69 @@ def test_ca02_1_sindico_cadastra_unidade_e_morador_pela_tela(
 
 # ------------------------------------------------------------- ocorrências
 
+def test_ca12_1_ciclo_completo_de_uma_ocorrencia(cliente, cenario, db):
+    entrar(cliente, ANA)
+    criada = postar(cliente, "/ocorrencias/nova", titulo="Portão não fecha",
+                    descricao="O portão da garagem fica aberto.")
+    endereco = criada.headers["Location"]
+    pagina = texto(cliente.get(endereco))
+    assert "Aberta" in pagina and "Prioridade média" in pagina
+    assert "Ainda sem resposta." in pagina
+    assert "Tratar ocorrência" not in pagina          # só o síndico trata
+    postar(cliente, "/sair")
+
+    entrar(cliente, SINDICA)
+    assert "Portão não fecha" in texto(cliente.get("/ocorrencias/"))
+    postar(cliente, endereco + "/tratar", prioridade="alta",
+           estado="em_andamento",
+           resposta="A empresa de manutenção vem amanhã.")
+    postar(cliente, "/sair")
+
+    entrar(cliente, ANA)
+    pagina = texto(cliente.get(endereco))
+    assert "Em andamento" in pagina and "Prioridade alta" in pagina
+    assert "A empresa de manutenção vem amanhã." in pagina
+
+
+def test_ca12_2_vizinho_nao_ve_nem_abre_a_ocorrencia(cliente, cenario):
+    entrar(cliente, ANA)
+    criada = postar(cliente, "/ocorrencias/nova",
+                    titulo="Barulho no 102",
+                    descricao="Som alto depois das 22h.")
+    endereco = criada.headers["Location"]
+    postar(cliente, "/sair")
+
+    entrar(cliente, BETO)
+    assert "Barulho no 102" not in texto(cliente.get("/ocorrencias/"))
+    assert "Barulho no 102" not in texto(cliente.get("/"))
+    assert cliente.get(endereco).status_code == 404
+    assert cliente.get("/ocorrencias/9999").status_code == 404
+
+
+def test_ca13_4_resolver_sem_resposta_mostra_o_erro(cliente, cenario):
+    entrar(cliente, ANA)
+    criada = postar(cliente, "/ocorrencias/nova", titulo="Goteira",
+                    descricao="Na garagem.")
+    endereco = criada.headers["Location"]
+    postar(cliente, "/sair")
+    entrar(cliente, SINDICA)
+    resposta = postar(cliente, endereco + "/tratar", prioridade="media",
+                      estado="resolvida", resposta="")
+    pagina = texto(cliente.get(resposta.headers["Location"]))
+    assert "Para resolver é preciso registrar a resposta" in pagina
+    assert "Tratar ocorrência" in pagina
+
+
+def test_ca13_6_morador_nao_trata_pela_tela(cliente, cenario, db):
+    entrar(cliente, ANA)
+    criada = postar(cliente, "/ocorrencias/nova", titulo="Goteira",
+                    descricao="Na garagem.")
+    resposta = postar(cliente, criada.headers["Location"] + "/tratar",
+                      prioridade="alta", estado="resolvida",
+                      resposta="Resolvi sozinha.")
+    assert resposta.status_code == 403
+    assert repo.listar_ocorrencias(db)[0]["estado"] == "aberta"
+
 
 # ------------------------------------------------------- mural e histórico
 
@@ -275,3 +338,14 @@ def test_ca05_1_agenda_com_mes_absurdo_volta_para_o_mes_atual(cliente,
         resposta = cliente.get(f"/reservas/agenda?mes={mes}")
         assert resposta.status_code == 200, mes
         assert "Novembro de 2026" in texto(resposta), mes
+
+
+def test_rnf04_texto_digitado_nao_vira_codigo_na_pagina(cliente, cenario):
+    entrar(cliente, ANA)
+    criada = postar(cliente, "/ocorrencias/nova",
+                    titulo="<script>alert(1)</script>",
+                    descricao="<img src=x onerror=alert(1)>")
+    pagina = texto(cliente.get(criada.headers["Location"]))
+    assert "<script>alert(1)</script>" not in pagina
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in pagina
+    assert "<img src=x" not in pagina
