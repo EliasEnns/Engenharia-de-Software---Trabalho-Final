@@ -108,6 +108,27 @@ def test_ca03_1_area_nova_com_taxa(db, cenario):
                             agora=AGORA)
 
 
+def test_ca04_1_atraso_marcado_pelo_sindico_vale_no_proximo_pedido(db,
+                                                                   cenario):
+    def pedir(dias):
+        return reservas.solicitar(db, usuario=cenario.ana,
+                                  area_id=cenario.salao, data=em(dias),
+                                  agora=AGORA)
+
+    cadastro.definir_inadimplencia(db, usuario=cenario.sindico,
+                                   unidade_id=cenario.u101,
+                                   inadimplente=True, agora=AGORA)
+    assert pedir(10).aguardando
+    cadastro.definir_inadimplencia(db, usuario=cenario.sindico,
+                                   unidade_id=cenario.u101,
+                                   inadimplente=False, agora=AGORA)
+    assert pedir(40).status == "confirmada"
+    with pytest.raises(SemPermissao):
+        cadastro.definir_inadimplencia(db, usuario=cenario.ana,
+                                       unidade_id=cenario.u101,
+                                       inadimplente=True, agora=AGORA)
+
+
 # ------------------------------------------------------------------- mural
 
 

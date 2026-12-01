@@ -10,7 +10,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..formatos import reais
 from ..persistencia import repositorios as repo
-from . import MORADOR, SINDICO, eh_sindico
+from . import MORADOR, SINDICO, eh_sindico, reservas
 from .erros import ErroDeNegocio, NaoEncontrado, SemPermissao
 
 TAMANHO_MINIMO_SENHA = 8
@@ -38,8 +38,12 @@ def criar_unidade(db, *, usuario, identificacao: str, agora: datetime) -> int:
 
 
 def definir_inadimplencia(db, *, usuario, unidade_id, inadimplente: bool,
-                          agora: datetime):
-    """RN02: o síndico marca a unidade como em atraso ou em dia."""
+                          agora: datetime) -> int:
+    """RN02: o síndico marca ou baixa a pendência da unidade.
+
+    Ao baixar a pendência, as reservas da unidade que aguardavam
+    regularização são confirmadas na mesma gravação. Devolve quantas.
+    """
     _exigir_sindico(usuario)
     unidade = repo.obter_unidade(db, unidade_id)
     if unidade is None:
@@ -50,7 +54,12 @@ def definir_inadimplencia(db, *, usuario, unidade_id, inadimplente: bool,
         unidade_id,
         f"Unidade {unidade['identificacao']} marcada como "
         + ("em atraso." if inadimplente else "em dia."))
+    confirmadas = 0
+    if not inadimplente:
+        confirmadas = reservas.confirmar_aguardando(
+            db, unidade_id=unidade_id, usuario=usuario, agora=agora)
     db.commit()
+    return confirmadas
 
 
 def criar_usuario(db, *, usuario, nome: str, email: str, senha: str,

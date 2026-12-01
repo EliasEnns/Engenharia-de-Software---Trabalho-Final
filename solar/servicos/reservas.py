@@ -100,6 +100,24 @@ def _conferir_e_gravar(db, usuario, unidade_id, area_id, data,
     return ResultadoPedido(decisao.status, (), reserva_id)
 
 
+def confirmar_aguardando(db, *, unidade_id, usuario, agora: datetime) -> int:
+    """RN02: a unidade ficou em dia. Confirma as reservas que aguardavam.
+
+    Só confirma reservas de hoje em diante. Chamado pelo cadastro, dentro
+    da mesma gravação que baixa a pendência. Devolve quantas confirmou.
+    """
+    pendentes = repo.reservas_aguardando_da_unidade(db, unidade_id,
+                                                    agora.date())
+    for reserva in pendentes:
+        repo.mudar_status_reserva(db, reserva["id"], regras.CONFIRMADA)
+        repo.registrar_auditoria(
+            db, agora, usuario["id"], "reserva.confirmada", "reserva",
+            reserva["id"],
+            _descricao(reserva["unidade"], reserva["area"], reserva["data"])
+            + " Confirmada após a regularização da unidade.")
+    return len(pendentes)
+
+
 def _reserva_de(db, usuario, reserva_id):
     """Carrega a reserva se o usuário puder vê-la."""
     reserva = repo.obter_reserva(db, reserva_id)

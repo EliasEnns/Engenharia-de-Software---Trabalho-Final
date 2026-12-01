@@ -134,6 +134,34 @@ def test_ca08_1_unidade_em_atraso_segura_o_dia_aguardando(db, cenario):
     assert "reserva.aguardando" in acoes
 
 
+def test_ca08_2_marcar_a_unidade_em_dia_confirma_o_que_aguardava(
+        db, cenario, relogio):
+    em_atraso(db, cenario, cenario.u101)
+    futura = pedir(db, cenario.ana, cenario.salao, em(10))
+    confirmadas = cadastro.definir_inadimplencia(
+        db, usuario=cenario.sindico, unidade_id=cenario.u101,
+        inadimplente=False, agora=AGORA + timedelta(days=3))
+    assert confirmadas == 1
+    assert repo.obter_reserva(db, futura.reserva_id)["status"] \
+        == "confirmada"
+    registro = repo.listar_auditoria(db, limite=1)[0]
+    assert registro["acao"] == "reserva.confirmada"
+    assert "regularização" in registro["detalhe"]
+    assert registro["usuario"] == "Síndica"
+
+
+def test_ca08_2_reserva_que_aguardava_e_ja_passou_nao_e_confirmada(
+        db, cenario):
+    em_atraso(db, cenario, cenario.u101)
+    reserva = pedir(db, cenario.ana, cenario.salao, em(3))
+    confirmadas = cadastro.definir_inadimplencia(
+        db, usuario=cenario.sindico, unidade_id=cenario.u101,
+        inadimplente=False, agora=AGORA + timedelta(days=5))
+    assert confirmadas == 0
+    assert repo.obter_reserva(db, reserva.reserva_id)["status"] \
+        == "aguardando"
+
+
 def test_ca08_3_unidade_em_atraso_com_outra_regra_e_recusada(db, cenario):
     em_atraso(db, cenario, cenario.u101)
     resultado = pedir(db, cenario.ana, cenario.salao, em(1))
