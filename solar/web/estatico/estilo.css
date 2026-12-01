@@ -131,7 +131,7 @@ th { border-top: 0; color: var(--suave); font-size: .85rem; }
   display: grid; grid-template-columns: 5.2rem 1fr; gap: .5rem;
   align-items: center; padding: .45rem 0; border-top: 1px solid var(--linha);
 }
-.agenda li.fora { opacity: .55; }
+.agenda li.fora .dia { color: var(--suave); }
 .agenda .dia { font-weight: 600; line-height: 1.2; }
 .agenda .dia small { display: block; font-weight: 400; color: var(--suave); }
 .marcas { display: flex; flex-wrap: wrap; gap: .3rem; }
