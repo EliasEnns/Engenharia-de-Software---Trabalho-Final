@@ -265,3 +265,13 @@ def test_ca02_1_sindico_cadastra_unidade_e_morador_pela_tela(
 
 
 # ------------------------------------------------------- mural e histórico
+
+
+def test_ca05_1_agenda_com_mes_absurdo_volta_para_o_mes_atual(cliente,
+                                                             cenario):
+    """Defeito D03: mês fora de faixa derrubava a página com erro 500."""
+    entrar(cliente, ANA)
+    for mes in ("0001-01", "9999-12", "2026-13", "abc", "2026"):
+        resposta = cliente.get(f"/reservas/agenda?mes={mes}")
+        assert resposta.status_code == 200, mes
+        assert "Novembro de 2026" in texto(resposta), mes
