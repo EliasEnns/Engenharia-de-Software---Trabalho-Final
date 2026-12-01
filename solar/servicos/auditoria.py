@@ -9,6 +9,12 @@ from .erros import SemPermissao
 COLUNAS = ("quando", "usuario", "acao", "entidade", "entidade_id", "detalhe")
 
 
+def _celula(valor) -> str:
+    """Texto digitado por usuário não pode virar fórmula na planilha."""
+    texto = "" if valor is None else str(valor)
+    return "'" + texto if texto[:1] in ("=", "+", "-", "@") else texto
+
+
 def listar(db, *, usuario, limite=None):
     if not eh_sindico(usuario):
         raise SemPermissao()
@@ -22,5 +28,5 @@ def exportar_csv(db, *, usuario) -> str:
     escritor = csv.writer(saida, delimiter=";")
     escritor.writerow(COLUNAS)
     for linha in linhas:
-        escritor.writerow([linha[c] for c in COLUNAS])
+        escritor.writerow([_celula(linha[c]) for c in COLUNAS])
     return saida.getvalue()
