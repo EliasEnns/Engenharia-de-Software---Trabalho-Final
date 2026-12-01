@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 
 from solar.persistencia import repositorios as repo
-from solar.servicos import autenticacao, cadastro, reservas
+from solar.servicos import autenticacao, cadastro, ocorrencias, reservas
 from solar.servicos.erros import ErroDeNegocio, SemPermissao
 from tests.conftest import AGORA, SENHA, em
 
