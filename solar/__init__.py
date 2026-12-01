@@ -12,7 +12,7 @@ from datetime import timedelta
 
 from flask import Flask
 
-from . import relogio
+from . import relogio, web
 
 
 def create_app(config: dict = None) -> Flask:
@@ -30,4 +30,5 @@ def create_app(config: dict = None) -> Flask:
     )
     if config:
         app.config.update(config)
+    web.registrar(app)
     return app
