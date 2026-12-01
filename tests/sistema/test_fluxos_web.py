@@ -528,6 +528,23 @@ def test_rnf14_paginas_nao_dependem_de_javascript(cliente, cenario):
         assert 'name="viewport"' in texto(pagina), endereco
 
 
+def test_comandos_de_terminal_criam_banco_e_demonstracao(app):
+    executor = app.test_cli_runner()
+    assert "Banco pronto" in executor.invoke(args=["init-db"]).output
+    saida = executor.invoke(args=["popular-demo"])
+    assert saida.exit_code == 0, saida.output
+    assert "sindico@solar.local" in saida.output
+    cliente = app.test_client()
+    assert entrar(cliente, "sindico@solar.local",
+                  "solar1234").status_code == 302
+    painel = texto(cliente.get("/"))
+    assert "ocorrência com prazo de resposta vencido" in painel
+    assert "Unidades em atraso" in painel
+    assert "Reservas aguardando regularização" in painel
+    repetida = executor.invoke(args=["popular-demo"])
+    assert repetida.exit_code != 0
+
+
 def test_ca05_1_agenda_com_mes_absurdo_volta_para_o_mes_atual(cliente,
                                                              cenario):
     """Defeito D03: mês fora de faixa derrubava a página com erro 500."""
