@@ -38,6 +38,26 @@ def test_ca01_1_entrada_com_senha_certa_e_errada(cliente):
     assert "Olá, Ana do 101" in texto(inicio)
 
 
+def test_ca01_2_sem_sessao_tudo_leva_a_tela_de_entrada(cliente):
+    for endereco in ("/", "/reservas/", "/reservas/agenda", "/ocorrencias/",
+                     "/mural/", "/cadastro/unidades", "/historico/",
+                     "/historico/exportar.csv", "/nao-existe"):
+        resposta = cliente.get(endereco)
+        assert resposta.status_code == 302, endereco
+        assert resposta.headers["Location"].endswith("/entrar"), endereco
+
+
+def test_ca01_3_morador_nao_abre_tela_do_sindico(cliente):
+    entrar(cliente, ANA)
+    for endereco in ("/cadastro/unidades", "/cadastro/moradores",
+                     "/cadastro/areas", "/historico/",
+                     "/historico/exportar.csv"):
+        resposta = cliente.get(endereco)
+        assert resposta.status_code == 403, endereco
+        assert "Acesso restrito" in texto(resposta)
+    assert "Cadastro" not in texto(cliente.get("/"))
+
+
 def test_ca01_3_morador_nao_executa_acao_do_sindico(cliente, cenario, db):
     entrar(cliente, ANA)
     assert postar(cliente, "/cadastro/unidades",
@@ -210,6 +230,27 @@ def test_ca08_1_unidade_em_atraso_ve_o_dia_guardado(cliente, cenario, db):
     assert "Pedido registrado e data guardada." in lista
     assert "Aguardando regularização" in lista
     assert "Taxa de R$ 220,00" not in lista
+
+
+def test_ca08_2_marcar_em_dia_confirma_pela_tela(cliente, cenario, db):
+    repo.definir_inadimplencia(db, cenario.u101, True)
+    db.commit()
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    postar(cliente, "/sair")
+
+    entrar(cliente, SINDICA)
+    painel = texto(cliente.get("/"))
+    assert "Reservas aguardando regularização" in painel
+    assert "unidade 101" in painel
+    resposta = postar(cliente,
+                      f"/cadastro/unidades/{cenario.u101}/inadimplencia",
+                      inadimplente="0")
+    pagina = texto(cliente.get(resposta.headers["Location"]))
+    assert "1 reserva(s) que aguardavam foram confirmadas." in pagina
+    assert repo.listar_reservas(db)[0]["status"] == "confirmada"
+    assert "Confirmada após a regularização" in texto(
+        cliente.get("/historico/"))
 
 
 def test_ca08_5_vizinho_nao_sabe_que_a_reserva_aguarda(cliente, cenario, db):
@@ -423,6 +464,32 @@ def test_ca15_2_tres_ultimos_comunicados_na_pagina_inicial(cliente, cenario,
     assert (inicio.index("Aviso quatro") < inicio.index("Aviso três")
             < inicio.index("Aviso dois"))
     assert "Aviso um" in texto(cliente.get("/mural/"))
+
+
+def test_ca16_3_sindico_exporta_o_historico_em_csv(cliente, cenario):
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    postar(cliente, "/sair")
+    entrar(cliente, SINDICA)
+    resposta = cliente.get("/historico/exportar.csv")
+    assert resposta.status_code == 200
+    assert resposta.mimetype == "text/csv"
+    assert "attachment" in resposta.headers["Content-Disposition"]
+    linhas = texto(resposta).lstrip("﻿").splitlines()
+    assert linhas[0] == "quando;usuario;acao;entidade;entidade_id;detalhe"
+    assert "Ana do 101;reserva.confirmada;reserva" in linhas[1]
+
+
+def test_rnf14_paginas_nao_dependem_de_javascript(cliente, cenario):
+    entrar(cliente, SINDICA)
+    for endereco in ("/", "/reservas/", "/reservas/agenda", "/reservas/nova",
+                     "/ocorrencias/", "/ocorrencias/nova", "/mural/",
+                     "/cadastro/unidades", "/cadastro/moradores",
+                     "/cadastro/areas", "/historico/", "/conta/senha"):
+        pagina = cliente.get(endereco)
+        assert pagina.status_code == 200, endereco
+        assert "<script" not in texto(pagina), endereco
+        assert 'name="viewport"' in texto(pagina), endereco
 
 
 def test_ca05_1_agenda_com_mes_absurdo_volta_para_o_mes_atual(cliente,

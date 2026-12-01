@@ -7,7 +7,8 @@ from datetime import timedelta
 import pytest
 
 from solar.persistencia import repositorios as repo
-from solar.servicos import autenticacao, cadastro, mural, ocorrencias, reservas
+from solar.servicos import (auditoria, autenticacao, cadastro, mural,
+                            ocorrencias, reservas)
 from solar.servicos.erros import ErroDeNegocio, SemPermissao
 from tests.conftest import AGORA, SENHA, em
 
@@ -166,6 +167,79 @@ def test_ca15_1_mural_lista_do_mais_novo_para_o_mais_antigo(db, cenario):
 
 
 # --------------------------------------------------------------- histórico
+
+def movimentar(db, cenario):
+    """Passa por todas as ações que precisam deixar registro."""
+    cadastro.definir_inadimplencia(db, usuario=cenario.sindico,
+                                   unidade_id=cenario.u102,
+                                   inadimplente=True, agora=AGORA)
+    reservas.solicitar(db, usuario=cenario.beto, area_id=cenario.salao,
+                       data=em(10), agora=AGORA)
+    cadastro.definir_inadimplencia(db, usuario=cenario.sindico,
+                                   unidade_id=cenario.u102,
+                                   inadimplente=False, agora=AGORA)
+    reservas.solicitar(db, usuario=cenario.ana, area_id=cenario.salao,
+                       data=em(10), agora=AGORA)
+    feita = reservas.solicitar(db, usuario=cenario.ana,
+                               area_id=cenario.outra_area, data=em(10),
+                               agora=AGORA)
+    reservas.conferir(db, usuario=cenario.sindico,
+                      reserva_id=feita.reserva_id, taxa_paga=True,
+                      termo_assinado=False, agora=AGORA)
+    reservas.cancelar(db, usuario=cenario.ana, reserva_id=feita.reserva_id,
+                      agora=AGORA)
+    numero = ocorrencias.registrar(db, usuario=cenario.ana, titulo="Goteira",
+                                   descricao="Na garagem.", agora=AGORA)
+    ocorrencias.tratar(db, usuario=cenario.sindico, ocorrencia_id=numero,
+                       prioridade="alta", novo_estado="resolvida",
+                       resposta="Telhado consertado.", agora=AGORA)
+    mural.publicar(db, usuario=cenario.sindico, titulo="Aviso", texto="x",
+                   agora=AGORA)
+
+
+ACOES = ["unidade.inadimplencia", "reserva.aguardando",
+         "unidade.inadimplencia", "reserva.confirmada", "reserva.recusada",
+         "reserva.confirmada", "reserva.conferida", "reserva.cancelada",
+         "ocorrencia.registrada", "ocorrencia.tratada",
+         "comunicado.publicado"]
+
+
+def test_ca16_1_cada_acao_gera_registro_com_data_e_autor(db, cenario):
+    movimentar(db, cenario)
+    registros = list(reversed(auditoria.listar(db, usuario=cenario.sindico)))
+    assert [r["acao"] for r in registros] == ACOES
+    assert all(r["quando"] == "2026-11-16 10:00:00" for r in registros)
+    assert [r["usuario"] for r in registros][:5] == [
+        "Síndica", "Beto do 102", "Síndica", "Síndica", "Ana do 101"]
+
+
+def test_ca16_2_registro_do_historico_nao_e_alterado_nem_apagado(db, cenario):
+    movimentar(db, cenario)
+    with pytest.raises(sqlite3.DatabaseError):
+        db.execute("UPDATE auditoria SET detalhe = 'apagado'")
+    with pytest.raises(sqlite3.DatabaseError):
+        db.execute("DELETE FROM auditoria")
+    assert len(auditoria.listar(db, usuario=cenario.sindico)) == len(ACOES)
+
+
+def test_ca16_3_exportacao_traz_tudo_do_mais_antigo_ao_mais_novo(db, cenario):
+    movimentar(db, cenario)
+    linhas = list(csv.reader(
+        io.StringIO(auditoria.exportar_csv(db, usuario=cenario.sindico)),
+        delimiter=";"))
+    assert linhas[0] == ["quando", "usuario", "acao", "entidade",
+                         "entidade_id", "detalhe"]
+    assert len(linhas) == 1 + len(ACOES)
+    assert linhas[1][2] == "unidade.inadimplencia"
+    assert linhas[-1][2] == "comunicado.publicado"
+    assert "regularização" in linhas[4][5]
+
+
+def test_ca16_4_morador_nao_acessa_o_historico(db, cenario):
+    with pytest.raises(SemPermissao):
+        auditoria.listar(db, usuario=cenario.ana)
+    with pytest.raises(SemPermissao):
+        auditoria.exportar_csv(db, usuario=cenario.ana)
 
 
 def test_ca14_1_titulo_do_comunicado_tem_limite_no_servidor(db, cenario):

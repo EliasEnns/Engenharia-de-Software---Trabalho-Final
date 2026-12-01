@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Histórico{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <h1>Histórico de ações</h1>
+  <a class="botao" href="{{ url_for('auditoria.exportar') }}">Exportar tudo em CSV</a>
+</div>
+<p class="suave">Cada ação fica gravada com data, hora e autor, e não pode ser alterada nem apagada. Na troca de síndico, o arquivo exportado leva o histórico completo. A tela mostra os 200 registros mais recentes.</p>
+<section class="cartao rolagem">
+  <table>
+    <thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhe</th></tr></thead>
+    <tbody>
+      {% for r in registros %}
+      <tr>
+        <td style="white-space:nowrap">{{ r.quando|data_hora_br }}</td>
+        <td>{{ r.usuario or "" }}</td>
+        <td>{{ r.acao }}</td>
+        <td>{{ r.detalhe }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="suave">Nenhum registro ainda.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

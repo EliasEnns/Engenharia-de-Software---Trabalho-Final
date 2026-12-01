@@ -18,6 +18,7 @@
       <a href="{{ url_for('mural.lista') }}">Mural</a>
       {% if sindico %}
       <a href="{{ url_for('cadastro.unidades') }}">Cadastro</a>
+      <a href="{{ url_for('auditoria.lista') }}">Histórico</a>
       {% endif %}
     </nav>
     <form class="conta" method="post" action="{{ url_for('autenticacao.sair') }}">
