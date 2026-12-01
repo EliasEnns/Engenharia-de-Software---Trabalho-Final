@@ -9,13 +9,15 @@
 # O script cria o projeto na sua conta e um cartão por item. Depois, no
 # site, renomeie as colunas para Backlog, Pronto para fazer, Fazendo,
 # Em revisão e Concluído, e defina o limite de 2 itens em Fazendo e em
-# Em revisão. Este script foi escrito sem acesso ao GitHub e não foi
-# executado: confira a saída na primeira vez.
+# Em revisão. No Windows, use criar_quadro_github.ps1.
 set -euo pipefail
 
 TITULO="Solar da Liberdade: reservas e ocorrências"
 NUMERO=$(gh project create --owner "@me" --title "$TITULO" --format json --jq .number)
 echo "Projeto criado com o número $NUMERO"
+gh project link "$NUMERO" --owner "@me" \
+  --repo "EliasEnns/Engenharia-de-Software---Trabalho-Final" > /dev/null \
+  || echo "Aviso: não liguei o quadro ao repositório. Dá para ligar pelo site."
 
 cartao() {
   gh project item-create "$NUMERO" --owner "@me" --title "$1" --body "$2" > /dev/null
