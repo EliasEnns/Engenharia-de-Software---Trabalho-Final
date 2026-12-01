@@ -247,3 +247,13 @@ def test_ca14_1_titulo_do_comunicado_tem_limite_no_servidor(db, cenario):
     with pytest.raises(ErroDeNegocio):
         mural.publicar(db, usuario=cenario.sindico, titulo="x" * 121,
                        texto="x", agora=AGORA)
+
+
+def test_ca16_3_exportacao_neutraliza_formula_de_planilha(db, cenario):
+    """Defeito D06: texto digitado por morador não vira fórmula no Excel."""
+    ocorrencias.registrar(db, usuario=cenario.ana, titulo="=1+1",
+                          descricao="Teste.", agora=AGORA)
+    linhas = list(csv.reader(
+        io.StringIO(auditoria.exportar_csv(db, usuario=cenario.sindico)),
+        delimiter=";"))
+    assert linhas[1][5] == "'=1+1"
