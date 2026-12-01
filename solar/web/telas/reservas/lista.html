@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Reservas{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <h1>{{ "Reservas" if sindico else "Minhas reservas" }}</h1>
+  <a class="botao" href="{{ url_for('reservas.nova') }}">Nova reserva</a>
+</div>
+
+<section class="cartao">
+  <h2>Próximas</h2>
+  <ul class="lista">
+    {% for r in proximas %}
+    <li>
+      <span class="titulo">{{ r.data|data_br }} ({{ r.data|dia_da_semana }}) · {{ r.area }}</span>
+      <div class="selos">
+        {% if sindico %}<span class="selo">Unidade {{ r.unidade }}</span>{% endif %}
+        <span class="selo {{ {'confirmada': 'ok', 'aguardando': 'aviso', 'cancelada': 'erro'}[r.status] }}">{{ NOME_STATUS[r.status] }}</span>
+        {% if r.status == 'confirmada' %}
+          {% if r.valor_taxa_centavos %}
+          <span class="selo {{ 'ok' if r.taxa_paga else 'aviso' }}">Taxa de {{ r.valor_taxa_centavos|reais }}: {{ "recebida" if r.taxa_paga else "a pagar na entrega da tag" }}</span>
+          {% endif %}
+          <span class="selo {{ 'ok' if r.termo_assinado else 'aviso' }}">Termo e checklist {{ "assinados" if r.termo_assinado else "a assinar" }}</span>
+        {% endif %}
+      </div>
+      {% if r.status != 'cancelada' %}
+      <div class="acoes" style="margin-top:.5rem">
+        {% if sindico and r.status == 'confirmada' %}
+        <form class="linha" method="post" action="{{ url_for('reservas.conferir', reserva_id=r.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <label class="marcar" style="margin:0"><input type="checkbox" name="taxa_paga" {{ "checked" if r.taxa_paga }}> Taxa recebida</label>
+          <label class="marcar" style="margin:0"><input type="checkbox" name="termo_assinado" {{ "checked" if r.termo_assinado }}> Termo e checklist assinados</label>
+          <button type="submit" class="secundario pequeno">Salvar conferência</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('reservas.cancelar', reserva_id=r.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="perigo pequeno">Cancelar reserva</button>
+        </form>
+      </div>
+      {% endif %}
+    </li>
+    {% else %}
+    <li class="suave">Nenhuma reserva daqui para frente.</li>
+    {% endfor %}
+  </ul>
+  {% if not sindico %}
+  <p class="suave" style="margin-top:.6rem">O cancelamento pelo sistema vai até 72 horas antes do dia. Depois disso, fale com o síndico.</p>
+  {% endif %}
+</section>
+
+{% if anteriores %}
+<section class="cartao">
+  <h2>Anteriores</h2>
+  <ul class="lista">
+    {% for r in anteriores %}
+    <li>
+      {{ r.data|data_br }} · {{ r.area }}
+      {% if sindico %}· unidade {{ r.unidade }}{% endif %}
+      {% if r.status == 'cancelada' %}<span class="selo erro">Cancelada</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

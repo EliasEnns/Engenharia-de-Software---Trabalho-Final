@@ -2,13 +2,16 @@
 from flask import render_template
 
 from .. import formatos
+from ..dominio import regras_reserva
 from ..servicos.erros import NaoEncontrado, SemPermissao
-from . import rotas_autenticacao, rotas_cadastro, rotas_painel, seguranca
+from . import (rotas_autenticacao, rotas_cadastro, rotas_painel,
+               rotas_reservas, seguranca)
 
 
 def registrar(app):
     seguranca.registrar(app)
-    for modulo in (rotas_autenticacao, rotas_painel, rotas_cadastro):
+    for modulo in (rotas_autenticacao, rotas_painel, rotas_reservas,
+                   rotas_cadastro):
         app.register_blueprint(modulo.bp)
 
     app.jinja_env.filters.update(
@@ -18,6 +21,7 @@ def registrar(app):
         dia_da_semana=formatos.dia_da_semana,
     )
     app.jinja_env.globals.update(
+        NOME_STATUS=regras_reserva.NOME_STATUS,
         nome_do_mes=formatos.nome_do_mes,
     )
 

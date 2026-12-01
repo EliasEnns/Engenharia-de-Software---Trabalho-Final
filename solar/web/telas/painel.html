@@ -1,7 +1,26 @@
 {% extends "base.html" %}
 {% block conteudo %}
 <h1>Olá, {{ usuario.nome }}</h1>
-<section class="cartao">
-  <p class="suave">Sistema de reservas e ocorrências do Solar da Liberdade.</p>
-</section>
+
+<div class="grade duas">
+  <section class="cartao">
+    <div class="cabecalho">
+      <h2>{{ "Próximas reservas" if sindico else "Minhas próximas reservas" }}</h2>
+      <a class="botao pequeno" href="{{ url_for('reservas.agenda') }}">Ver agenda</a>
+    </div>
+    <ul class="lista">
+      {% for r in proximas %}
+      <li>
+        <span class="titulo">{{ r.data|data_br }} · {{ r.area }}</span>
+        <div class="selos">
+          {% if sindico %}<span class="selo">Unidade {{ r.unidade }}</span>{% endif %}
+          {% if r.status == 'aguardando' %}<span class="selo aviso">Aguardando regularização</span>{% endif %}
+        </div>
+      </li>
+      {% else %}
+      <li class="suave">Nenhuma reserva marcada.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
 {% endblock %}

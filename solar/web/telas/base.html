@@ -12,6 +12,8 @@
     {% if usuario %}
     <nav aria-label="Principal">
       <a href="{{ url_for('painel.inicio') }}">Início</a>
+      <a href="{{ url_for('reservas.agenda') }}">Agenda</a>
+      <a href="{{ url_for('reservas.lista') }}">Reservas</a>
       {% if sindico %}
       <a href="{{ url_for('cadastro.unidades') }}">Cadastro</a>
       {% endif %}

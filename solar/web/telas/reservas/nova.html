@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Nova reserva{% endblock %}
+{% block conteudo %}
+<h1>Nova reserva</h1>
+
+{% if resultado and not resultado.aceita %}
+<div class="aviso-tela erro" role="alert">
+  <strong>A reserva não foi feita.</strong>
+  <ul>
+    {% for v in resultado.violacoes %}
+    <li>{{ v.mensagem }} <span class="suave">({{ v.regra }})</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="cartao">
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+    {% if sindico %}
+    <label for="unidade">Unidade</label>
+    <select id="unidade" name="unidade" required>
+      <option value="">Escolha a unidade</option>
+      {% for u in unidades %}
+      <option value="{{ u.id }}" {{ "selected" if u.id == pedido.unidade }}>{{ u.identificacao }}{{ " (em atraso)" if u.inadimplente }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+
+    <label for="area">Área</label>
+    <select id="area" name="area" required>
+      {% for a in areas %}
+      <option value="{{ a.id }}" {{ "selected" if a.id == pedido.area }}>{{ a.nome }}{% if a.taxa_centavos %} (taxa de {{ a.taxa_centavos|reais }}){% endif %}</option>
+      {% endfor %}
+    </select>
+
+    <label for="data">Dia</label>
+    <input type="date" id="data" name="data" value="{{ pedido.data }}" required>
+
+    <div class="acoes">
+      <button type="submit">Reservar o dia inteiro</button>
+      <a class="botao secundario" href="{{ url_for('reservas.agenda') }}">Voltar à agenda</a>
+    </div>
+  </form>
+</div>
+
+<section class="cartao">
+  <h2>Como funciona</h2>
+  <p>Cada apartamento faz {{ regras.LIMITE_RESERVAS_POR_MES }} reserva por mês, com pelo menos {{ regras.ANTECEDENCIA_MINIMA_DIAS }} dias de antecedência. Quem chega primeiro fica com o dia.</p>
+  <p>Na entrega da tag do salão, você confere e assina o checklist de itens e o termo de responsabilidade, e paga a taxa em dinheiro. Se desistir, cancele aqui até 72 horas antes do dia.</p>
+  <p class="suave">Se a unidade estiver com o condomínio em atraso, o dia fica guardado e a reserva é confirmada quando a situação for regularizada.</p>
+</section>
+{% endblock %}

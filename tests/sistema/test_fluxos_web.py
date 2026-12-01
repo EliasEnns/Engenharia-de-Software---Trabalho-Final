@@ -9,7 +9,18 @@ from solar.persistencia import repositorios as repo
 from tests.conftest import SENHA, em, entrar, postar, texto, token
 
 ANA = "ana@teste.local"
+BETO = "beto@teste.local"
 SINDICA = "sindico@teste.local"
+
+
+def reservar(cliente, cenario, data, area=None, **extra):
+    return postar(cliente, "/reservas/nova",
+                  area=area or cenario.salao, data=data.isoformat(), **extra)
+
+
+def agenda_de(cliente, cenario, data):
+    return texto(cliente.get(f"/reservas/agenda?area={cenario.salao}"
+                             f"&mes={data:%Y-%m}"))
 
 
 # ------------------------------------------------------------------ acesso
@@ -55,7 +66,181 @@ def test_rnf05_sessao_expira_e_o_cookie_e_protegido(cliente):
         == timedelta(minutes=30)
 
 
+def test_rnf06_formulario_sem_token_e_recusado(cliente, cenario, db):
+    entrar(cliente, ANA)
+    sem_token = cliente.post("/reservas/nova", data={
+        "area": cenario.salao, "data": em(10).isoformat()})
+    token_errado = cliente.post("/reservas/nova", data={
+        "area": cenario.salao, "data": em(10).isoformat(),
+        "csrf": "0" * 32})
+    assert sem_token.status_code == 400
+    assert token_errado.status_code == 400
+    assert repo.listar_reservas(db) == []
+
+
 # ---------------------------------------------------------------- reservas
+
+def test_ca06_1_morador_reserva_pela_agenda(cliente, cenario):
+    entrar(cliente, ANA)
+    link = f"data={em(10).isoformat()}"
+    assert link in agenda_de(cliente, cenario, em(10))
+
+    resposta = reservar(cliente, cenario, em(10))
+    assert resposta.status_code == 302
+    lista = texto(cliente.get("/reservas/"))
+    assert "Reserva confirmada." in lista
+    assert em(10).strftime("%d/%m/%Y") in lista
+    assert "Taxa de R$ 220,00: a pagar na entrega da tag" in lista
+    agenda = agenda_de(cliente, cenario, em(10))
+    assert link not in agenda
+    assert "Sua reserva" in agenda
+
+
+def test_ca05_2_vizinho_ve_ocupado_sem_saber_por_quem(cliente, cenario):
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    postar(cliente, "/sair")
+
+    entrar(cliente, BETO)
+    do_vizinho = agenda_de(cliente, cenario, em(10))
+    assert ">Ocupado<" in do_vizinho
+    assert "Unidade 101" not in do_vizinho
+    assert "Ana" not in do_vizinho
+    assert texto(cliente.get("/reservas/")).count("Confirmada") == 0
+    postar(cliente, "/sair")
+
+    entrar(cliente, SINDICA)
+    assert "Unidade 101" in agenda_de(cliente, cenario, em(10))
+
+
+def test_ca05_3_dia_perto_demais_nao_tem_link_de_reserva(cliente, cenario):
+    entrar(cliente, ANA)
+    agenda = agenda_de(cliente, cenario, em(1))
+    assert f"data={em(1).isoformat()}" not in agenda
+    assert f"data={em(2).isoformat()}" in agenda
+
+
+def test_ca06_6_recusa_mostra_o_motivo_em_texto(cliente, cenario, db):
+    entrar(cliente, BETO)
+    reservar(cliente, cenario, em(10))
+    postar(cliente, "/sair")
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(12))
+    resposta = reservar(cliente, cenario, em(10))
+    pagina = texto(resposta)
+    assert resposta.status_code == 200
+    assert "A reserva não foi feita." in pagina
+    assert "já tem uma reserva nesse mês" in pagina
+    assert "já está reservado nesse dia" in pagina
+    assert "(RN01)" in pagina and "(RN04)" in pagina
+    assert len(repo.listar_reservas(db)) == 2
+
+
+def test_ca06_3_pedido_para_amanha_e_recusado(cliente, cenario, db):
+    entrar(cliente, ANA)
+    pagina = texto(reservar(cliente, cenario, em(1)))
+    assert "pelo menos 2 dias de antecedência" in pagina
+    assert "(RN03)" in pagina
+    assert repo.listar_reservas(db) == []
+
+
+def test_ca06_4_segundo_pedido_para_o_mesmo_dia_e_recusado(cliente, cenario):
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    postar(cliente, "/sair")
+    entrar(cliente, BETO)
+    pagina = texto(reservar(cliente, cenario, em(10)))
+    assert "já está reservado nesse dia" in pagina
+    assert "(RN04)" in pagina
+
+
+def test_ca07_1_morador_cancela_e_o_dia_volta_para_a_agenda(
+        cliente, cenario, db):
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    numero = repo.listar_reservas(db)[0]["id"]
+    postar(cliente, f"/reservas/{numero}/cancelar")
+    lista = texto(cliente.get("/reservas/"))
+    assert "O dia voltou a ficar livre na agenda." in lista
+    assert "Cancelada" in lista
+    assert f"data={em(10).isoformat()}" in agenda_de(cliente, cenario, em(10))
+
+
+def test_ca07_2_cancelar_depois_do_prazo_orienta_falar_com_o_sindico(
+        cliente, cenario, db, relogio):
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(5))
+    numero = repo.listar_reservas(db)[0]["id"]
+    relogio.avancar(days=3)
+    resposta = postar(cliente, f"/reservas/{numero}/cancelar")
+    pagina = texto(cliente.get(resposta.headers["Location"]))
+    assert "72 horas antes do dia reservado. Fale com o síndico." in pagina
+    assert repo.obter_reserva(db, numero)["status"] == "confirmada"
+
+
+def test_ca07_3_morador_nao_cancela_reserva_do_vizinho(cliente, cenario, db):
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    numero = repo.listar_reservas(db)[0]["id"]
+    postar(cliente, "/sair")
+    entrar(cliente, BETO)
+    assert postar(cliente, f"/reservas/{numero}/cancelar").status_code == 404
+    assert repo.obter_reserva(db, numero)["status"] == "confirmada"
+
+
+def test_ca08_1_unidade_em_atraso_ve_o_dia_guardado(cliente, cenario, db):
+    repo.definir_inadimplencia(db, cenario.u101, True)
+    db.commit()
+    entrar(cliente, ANA)
+    resposta = reservar(cliente, cenario, em(10))
+    assert resposta.status_code == 302
+    lista = texto(cliente.get("/reservas/"))
+    assert "Pedido registrado e data guardada." in lista
+    assert "Aguardando regularização" in lista
+    assert "Taxa de R$ 220,00" not in lista
+
+
+def test_ca08_5_vizinho_nao_sabe_que_a_reserva_aguarda(cliente, cenario, db):
+    repo.definir_inadimplencia(db, cenario.u101, True)
+    db.commit()
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    postar(cliente, "/sair")
+    entrar(cliente, BETO)
+    agenda = agenda_de(cliente, cenario, em(10))
+    assert ">Ocupado<" in agenda
+    assert "aguardando" not in agenda.lower()
+    postar(cliente, "/sair")
+    entrar(cliente, SINDICA)
+    assert "Unidade 101, aguardando regularização" in agenda_de(
+        cliente, cenario, em(10))
+
+
+def test_ca09_2_reserva_em_nome_aparece_para_o_morador(cliente, cenario):
+    entrar(cliente, SINDICA)
+    reservar(cliente, cenario, em(10), unidade=cenario.u101)
+    postar(cliente, "/sair")
+    entrar(cliente, ANA)
+    assert em(10).strftime("%d/%m/%Y") in texto(cliente.get("/reservas/"))
+
+
+def test_ca10_3_morador_nao_marca_conferencia(cliente, cenario, db):
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    numero = repo.listar_reservas(db)[0]["id"]
+    resposta = postar(cliente, f"/reservas/{numero}/conferir", taxa_paga="on")
+    assert resposta.status_code == 403
+    assert repo.obter_reserva(db, numero)["taxa_paga"] == 0
+
+
+def test_ca03_1_sindico_cadastra_area_pela_tela(cliente, cenario, db):
+    entrar(cliente, SINDICA)
+    postar(cliente, "/cadastro/areas", nome="Espaço gourmet", taxa="220,00")
+    area = [a for a in repo.listar_areas(db) if a["nome"] == "Espaço gourmet"]
+    assert area and area[0]["taxa_centavos"] == 22000
+    postar(cliente, "/sair")
+    entrar(cliente, ANA)
+    assert "Espaço gourmet" in texto(cliente.get("/reservas/agenda"))
 
 
 def test_ca02_1_sindico_cadastra_unidade_e_morador_pela_tela(

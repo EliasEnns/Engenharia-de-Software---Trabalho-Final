@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Agenda{% endblock %}
+{% block conteudo %}
+<h1>Agenda das áreas</h1>
+{% if not areas %}
+<div class="cartao"><p>Nenhuma área comum cadastrada ainda.</p></div>
+{% else %}
+<div class="cartao">
+  <form class="linha" method="get">
+    <label for="area" style="margin:0">Área</label>
+    <select id="area" name="area" style="width:auto;flex:1">
+      {% for a in areas %}
+      <option value="{{ a.id }}" {{ "selected" if a.id == area.id }}>{{ a.nome }}</option>
+      {% endfor %}
+    </select>
+    <input type="hidden" name="mes" value="{{ '%04d-%02d'|format(ano, mes) }}">
+    <button type="submit" class="secundario">Ver</button>
+  </form>
+  <p class="suave" style="margin-top:.7rem">
+    {% if area.taxa_centavos %}Taxa de uso de {{ area.taxa_centavos|reais }}, paga em dinheiro na entrega da tag do salão.{% else %}Sem taxa de uso.{% endif %}
+    A reserva vale para o dia inteiro e é feita com pelo menos {{ regras.ANTECEDENCIA_MINIMA_DIAS }} dias de antecedência.
+  </p>
+</div>
+
+<div class="cartao">
+  <div class="mes">
+    <a class="botao secundario pequeno" href="{{ url_for('reservas.agenda', area=area.id, mes=mes_anterior) }}" aria-label="Mês anterior">Anterior</a>
+    <h2>{{ nome_do_mes(mes)|capitalize }} de {{ ano }}</h2>
+    <a class="botao secundario pequeno" href="{{ url_for('reservas.agenda', area=area.id, mes=mes_proximo) }}" aria-label="Próximo mês">Próximo</a>
+  </div>
+  <ul class="agenda" style="margin-top:.8rem">
+    {% for d in dias %}
+    <li class="{{ 'fora' if not d.reservavel and d.situacao == 'livre' }}">
+      <div class="dia">{{ d.data.strftime('%d/%m') }}<small>{{ d.data|dia_da_semana }}</small></div>
+      <div class="marcas">
+        {% if d.situacao == 'livre' and d.reservavel %}
+        <a class="marca-dia livre" href="{{ url_for('reservas.nova', area=area.id, data=d.data.isoformat()) }}">Livre: reservar</a>
+        {% elif d.situacao == 'livre' %}
+        <span class="marca-dia">Livre</span>
+        {% elif d.minha %}
+        <span class="marca-dia ocupado minha">Sua reserva</span>
+        {% elif d.unidade %}
+        <span class="marca-dia ocupado">Unidade {{ d.unidade }}{{ ", aguardando regularização" if d.aguardando }}</span>
+        {% else %}
+        <span class="marca-dia ocupado">Ocupado</span>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="suave" style="margin-top:.8rem">Toque em um dia livre para reservar. Dias esmaecidos já passaram ou estão perto demais para reservar.</p>
+</div>
+{% endif %}
+{% endblock %}
