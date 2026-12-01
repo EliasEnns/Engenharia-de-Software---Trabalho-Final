@@ -166,3 +166,10 @@ def test_ca15_1_mural_lista_do_mais_novo_para_o_mais_antigo(db, cenario):
 
 
 # --------------------------------------------------------------- histórico
+
+
+def test_ca14_1_titulo_do_comunicado_tem_limite_no_servidor(db, cenario):
+    """Defeito D04, no mural."""
+    with pytest.raises(ErroDeNegocio):
+        mural.publicar(db, usuario=cenario.sindico, titulo="x" * 121,
+                       texto="x", agora=AGORA)

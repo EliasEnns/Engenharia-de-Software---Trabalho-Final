@@ -150,3 +150,10 @@ def test_ca13_6_morador_nao_trata_ocorrencia(db, cenario):
                            prioridade="alta", novo_estado="resolvida",
                            resposta="Resolvi sozinha.", agora=AGORA)
     assert repo.obter_ocorrencia(db, numero)["estado"] == "aberta"
+
+
+def test_ca11_2_assunto_tem_limite_de_tamanho_no_servidor(db, cenario):
+    """Defeito D04: o limite de 120 caracteres valia só no navegador."""
+    with pytest.raises(ErroDeNegocio):
+        abrir(db, cenario.ana, titulo="x" * 121)
+    assert abrir(db, cenario.ana, titulo="x" * 120)
