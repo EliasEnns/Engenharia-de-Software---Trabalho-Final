@@ -101,7 +101,7 @@
   </div>
   <ul class="lista">
     {% for c in comunicados %}
-    <li><span class="titulo">{{ c.titulo }}</span> <span class="suave">· {{ c.publicado_em|data_br }}</span>
+    <li><span class="titulo">{{ c.titulo }}</span> {% if not c.lido %}<span class="selo aviso">Novo</span>{% endif %} <span class="suave">· {{ c.publicado_em|data_br }}</span>
       <div>{{ c.texto }}</div></li>
     {% else %}
     <li class="suave">Nenhum comunicado publicado.</li>

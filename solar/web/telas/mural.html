@@ -19,8 +19,8 @@
 
 {% for c in comunicados %}
 <article class="cartao">
-  <h2>{{ c.titulo }}</h2>
-  <p class="suave">{{ c.publicado_em|data_hora_br }} · {{ c.autor }}</p>
+  <h2>{{ c.titulo }} {% if not c.lido %}<span class="selo aviso">Novo</span>{% endif %}</h2>
+  <p class="suave">{{ c.publicado_em|data_hora_br }} · {{ c.autor }}{% if total_moradores is not none %} · lido por {{ c.leituras }} de {{ total_moradores }} moradores{% endif %}</p>
   <p style="white-space:pre-line">{{ c.texto }}</p>
 </article>
 {% else %}

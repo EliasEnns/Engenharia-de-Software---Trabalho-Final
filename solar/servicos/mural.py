@@ -1,4 +1,4 @@
-"""Casos de uso do mural de comunicados."""
+"""Casos de uso do mural de comunicados e da leitura de cada um."""
 from datetime import datetime
 
 from ..persistencia import repositorios as repo
@@ -19,6 +19,8 @@ def publicar(db, *, usuario, titulo: str, texto: str, agora: datetime) -> int:
                             f"{TAMANHO_MAXIMO_TITULO} caracteres.")
     comunicado_id = repo.inserir_comunicado(db, titulo, texto, usuario["id"],
                                             agora)
+    # Quem publica já leu: o comunicado não aparece como novo para ele.
+    repo.marcar_comunicados_lidos(db, usuario["id"], agora)
     repo.registrar_auditoria(
         db, agora, usuario["id"], "comunicado.publicado", "comunicado",
         comunicado_id, titulo)
@@ -27,5 +29,21 @@ def publicar(db, *, usuario, titulo: str, texto: str, agora: datetime) -> int:
 
 
 def listar(db, *, usuario, limite=None):
-    """Comunicados do mais novo para o mais antigo."""
+    """Comunicados do mais novo para o mais antigo, com a marca de lido
+    para o usuário e a contagem de moradores que já leram."""
     return repo.listar_comunicados(db, usuario["id"], limite)
+
+
+def marcar_lidos(db, *, usuario, agora: datetime) -> None:
+    """HU17: abrir o mural marca como lidos todos os comunicados."""
+    repo.marcar_comunicados_lidos(db, usuario["id"], agora)
+    db.commit()
+
+
+def nao_lidos(db, *, usuario) -> int:
+    return repo.contar_nao_lidos(db, usuario["id"])
+
+
+def total_moradores(db) -> int:
+    """Moradores com acesso, para o síndico ver quantos leram cada aviso."""
+    return repo.contar_moradores_ativos(db)

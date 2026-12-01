@@ -466,6 +466,42 @@ def test_ca15_2_tres_ultimos_comunicados_na_pagina_inicial(cliente, cenario,
     assert "Aviso um" in texto(cliente.get("/mural/"))
 
 
+def test_ca17_1_pagina_inicial_avisa_os_comunicados_nao_lidos(cliente,
+                                                               cenario):
+    entrar(cliente, SINDICA)
+    postar(cliente, "/mural/", titulo="Assembleia geral", texto="Dia 15.")
+    postar(cliente, "/mural/", titulo="Limpeza da caixa", texto="Quinta.")
+    postar(cliente, "/sair")
+    entrar(cliente, ANA)
+    inicio = texto(cliente.get("/"))
+    assert "2 não lidos: abrir mural" in inicio
+    assert inicio.count(">Novo<") == 2
+
+
+def test_ca17_2_abrir_o_mural_marca_como_lido(cliente, cenario):
+    entrar(cliente, SINDICA)
+    postar(cliente, "/mural/", titulo="Assembleia geral", texto="Dia 15.")
+    postar(cliente, "/sair")
+    entrar(cliente, ANA)
+    assert ">Novo<" in texto(cliente.get("/mural/"))   # destaca uma vez
+    assert ">Novo<" not in texto(cliente.get("/mural/"))
+    inicio = texto(cliente.get("/"))
+    assert "não lido" not in inicio and "Ver mural" in inicio
+
+
+def test_ca14_3_sindico_ve_quantos_moradores_leram(cliente, cenario):
+    entrar(cliente, SINDICA)
+    postar(cliente, "/mural/", titulo="Assembleia geral", texto="Dia 15.")
+    assert "lido por 0 de 2 moradores" in texto(cliente.get("/mural/"))
+    postar(cliente, "/sair")
+    entrar(cliente, ANA)
+    mural = texto(cliente.get("/mural/"))
+    assert "lido por" not in mural          # morador não vê a contagem
+    postar(cliente, "/sair")
+    entrar(cliente, SINDICA)
+    assert "lido por 1 de 2 moradores" in texto(cliente.get("/mural/"))
+
+
 def test_ca16_3_sindico_exporta_o_historico_em_csv(cliente, cenario):
     entrar(cliente, ANA)
     reservar(cliente, cenario, em(10))

@@ -156,6 +156,18 @@ def test_ca14_2_morador_nao_publica(db, cenario):
     assert mural.listar(db, usuario=cenario.ana) == []
 
 
+def test_ca14_3_sindico_ve_quantos_moradores_leram(db, cenario):
+    mural.publicar(db, usuario=cenario.sindico, titulo="Assembleia",
+                   texto="Dia 15, às 19h30.", agora=AGORA)
+    assert mural.total_moradores(db) == 2
+    assert mural.listar(db, usuario=cenario.sindico)[0]["leituras"] == 0
+    mural.marcar_lidos(db, usuario=cenario.ana, agora=AGORA)
+    mural.marcar_lidos(db, usuario=cenario.ana, agora=AGORA)   # sem duplicar
+    assert mural.listar(db, usuario=cenario.sindico)[0]["leituras"] == 1
+    mural.marcar_lidos(db, usuario=cenario.beto, agora=AGORA)
+    assert mural.listar(db, usuario=cenario.sindico)[0]["leituras"] == 2
+
+
 def test_ca15_1_mural_lista_do_mais_novo_para_o_mais_antigo(db, cenario):
     for dia, titulo in enumerate(["A", "B", "C", "D"]):
         mural.publicar(db, usuario=cenario.sindico, titulo=titulo, texto="x",
@@ -164,6 +176,30 @@ def test_ca15_1_mural_lista_do_mais_novo_para_o_mais_antigo(db, cenario):
         == ["D", "C", "B", "A"]
     assert [c["titulo"] for c in mural.listar(db, usuario=cenario.ana,
                                                limite=3)] == ["D", "C", "B"]
+
+
+def test_ca17_1_comunicados_novos_contam_como_nao_lidos(db, cenario):
+    mural.publicar(db, usuario=cenario.sindico, titulo="A", texto="x",
+                   agora=AGORA)
+    mural.publicar(db, usuario=cenario.sindico, titulo="B", texto="x",
+                   agora=AGORA)
+    assert mural.nao_lidos(db, usuario=cenario.ana) == 2
+    assert [c["lido"] for c in mural.listar(db, usuario=cenario.ana)] \
+        == [0, 0]
+    # Quem publicou já leu.
+    assert mural.nao_lidos(db, usuario=cenario.sindico) == 0
+
+
+def test_ca17_2_abrir_o_mural_marca_tudo_como_lido_so_para_quem_abriu(
+        db, cenario):
+    mural.publicar(db, usuario=cenario.sindico, titulo="A", texto="x",
+                   agora=AGORA)
+    mural.marcar_lidos(db, usuario=cenario.ana, agora=AGORA)
+    assert mural.nao_lidos(db, usuario=cenario.ana) == 0
+    assert mural.nao_lidos(db, usuario=cenario.beto) == 1
+    mural.publicar(db, usuario=cenario.sindico, titulo="B", texto="x",
+                   agora=AGORA + timedelta(hours=1))
+    assert mural.nao_lidos(db, usuario=cenario.ana) == 1
 
 
 # --------------------------------------------------------------- histórico

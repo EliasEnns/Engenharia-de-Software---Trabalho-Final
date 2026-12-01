@@ -23,6 +23,7 @@ def inicio():
         "em_aberto": em_aberto,
         "atrasadas": [o for o in em_aberto if o["atrasada"]],
         "comunicados": mural.listar(db, usuario=g.usuario, limite=3),
+        "nao_lidos": mural.nao_lidos(db, usuario=g.usuario),
     }
     if eh_sindico(g.usuario):
         contexto["aguardando"] = [
