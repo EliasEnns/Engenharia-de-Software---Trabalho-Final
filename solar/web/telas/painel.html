@@ -2,6 +2,13 @@
 {% block conteudo %}
 <h1>Olá, {{ usuario.nome }}</h1>
 
+{% if sindico and atrasadas %}
+<div class="aviso-tela erro">
+  {{ atrasadas|length }} ocorrência{{ "s" if atrasadas|length > 1 }} com prazo de resposta vencido.
+  <a href="{{ url_for('ocorrencias.lista') }}">Ver ocorrências</a>
+</div>
+{% endif %}
+
 <div class="grade duas">
   <section class="cartao">
     <div class="cabecalho">
@@ -22,5 +29,83 @@
       {% endfor %}
     </ul>
   </section>
+
+  <section class="cartao">
+    <div class="cabecalho">
+      <h2>{{ "Ocorrências em aberto" if sindico else "Minhas ocorrências em aberto" }}</h2>
+      <a class="botao pequeno" href="{{ url_for('ocorrencias.nova') }}">Registrar</a>
+    </div>
+    <ul class="lista">
+      {% for o in em_aberto %}
+      <li>
+        <a class="titulo" href="{{ url_for('ocorrencias.detalhe', ocorrencia_id=o.id) }}">{{ o.titulo }}</a>
+        <div class="selos">
+          <span class="selo">{{ NOME_ESTADO[o.estado] }}</span>
+          {% if o.atrasada %}<span class="selo erro">Atrasada</span>{% endif %}
+          {% if sindico %}<span class="selo">Unidade {{ o.unidade }}</span>{% endif %}
+        </div>
+      </li>
+      {% else %}
+      <li class="suave">Nenhuma ocorrência em aberto.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% if sindico %}
+  <section class="cartao">
+    <h2>Reservas aguardando regularização</h2>
+    <ul class="lista">
+      {% for r in aguardando %}
+      <li><span class="titulo">{{ r.data|data_br }} · {{ r.area }} · unidade {{ r.unidade }}</span></li>
+      {% else %}
+      <li class="suave">Nenhuma.</li>
+      {% endfor %}
+    </ul>
+    <p class="suave" style="margin-top:.6rem">São confirmadas quando você marcar a unidade como em dia, no <a href="{{ url_for('cadastro.unidades') }}">cadastro</a>.</p>
+  </section>
+
+  <section class="cartao">
+    <h2>Reservas sem taxa ou termo conferidos</h2>
+    <ul class="lista">
+      {% for r in sem_conferencia %}
+      <li>
+        <span class="titulo">{{ r.data|data_br }} · {{ r.area }} · unidade {{ r.unidade }}</span>
+        <div class="selos">
+          {% if not r.taxa_paga and r.valor_taxa_centavos %}<span class="selo aviso">Taxa de {{ r.valor_taxa_centavos|reais }} a receber</span>{% endif %}
+          {% if not r.termo_assinado %}<span class="selo aviso">Termo e checklist não assinados</span>{% endif %}
+        </div>
+      </li>
+      {% else %}
+      <li class="suave">Tudo conferido.</li>
+      {% endfor %}
+    </ul>
+    <p class="suave" style="margin-top:.6rem">A conferência é marcada na tela de <a href="{{ url_for('reservas.lista') }}">reservas</a>.</p>
+  </section>
+
+  <section class="cartao">
+    <h2>Unidades em atraso</h2>
+    {% if inadimplentes %}
+    <div class="selos">{% for u in inadimplentes %}<span class="selo erro">{{ u.identificacao }}</span>{% endfor %}</div>
+    {% else %}
+    <p class="suave">Nenhuma unidade marcada.</p>
+    {% endif %}
+    <p class="suave" style="margin-top:.6rem">Essa lista só aparece para o síndico.</p>
+  </section>
+  {% endif %}
 </div>
+
+<section class="cartao">
+  <div class="cabecalho">
+    <h2>Últimos comunicados</h2>
+    <a class="botao pequeno" href="{{ url_for('mural.lista') }}">{% if nao_lidos %}{{ nao_lidos }} não lido{{ "s" if nao_lidos > 1 }}: abrir mural{% else %}Ver mural{% endif %}</a>
+  </div>
+  <ul class="lista">
+    {% for c in comunicados %}
+    <li><span class="titulo">{{ c.titulo }}</span> <span class="suave">· {{ c.publicado_em|data_br }}</span>
+      <div>{{ c.texto }}</div></li>
+    {% else %}
+    <li class="suave">Nenhum comunicado publicado.</li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

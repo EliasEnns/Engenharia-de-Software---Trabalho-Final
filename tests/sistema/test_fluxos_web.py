@@ -236,6 +236,30 @@ def test_ca09_2_reserva_em_nome_aparece_para_o_morador(cliente, cenario):
     assert em(10).strftime("%d/%m/%Y") in texto(cliente.get("/reservas/"))
 
 
+def test_ca10_1_painel_do_sindico_lista_o_que_falta_conferir(
+        cliente, cenario, db):
+    entrar(cliente, ANA)
+    reservar(cliente, cenario, em(10))
+    numero = repo.listar_reservas(db)[0]["id"]
+    postar(cliente, "/sair")
+
+    entrar(cliente, SINDICA)
+    painel = texto(cliente.get("/"))
+    assert "Taxa de R$ 220,00 a receber" in painel
+    assert "Termo e checklist não assinados" in painel
+
+    postar(cliente, f"/reservas/{numero}/conferir", taxa_paga="on",
+           termo_assinado="on")
+    painel = texto(cliente.get("/"))
+    assert "Tudo conferido." in painel
+    postar(cliente, "/sair")
+
+    entrar(cliente, ANA)
+    lista = texto(cliente.get("/reservas/"))
+    assert "Taxa de R$ 220,00: recebida" in lista
+    assert "Termo e checklist assinados" in lista
+
+
 def test_ca10_3_morador_nao_marca_conferencia(cliente, cenario, db):
     entrar(cliente, ANA)
     reservar(cliente, cenario, em(10))
@@ -243,6 +267,21 @@ def test_ca10_3_morador_nao_marca_conferencia(cliente, cenario, db):
     resposta = postar(cliente, f"/reservas/{numero}/conferir", taxa_paga="on")
     assert resposta.status_code == 403
     assert repo.obter_reserva(db, numero)["taxa_paga"] == 0
+
+
+def test_ca04_2_atraso_nao_aparece_para_moradores(cliente, cenario, db):
+    repo.definir_inadimplencia(db, cenario.u102, True)
+    db.commit()
+    entrar(cliente, ANA)
+    for endereco in ("/", "/reservas/", "/reservas/agenda", "/reservas/nova",
+                     "/ocorrencias/", "/mural/"):
+        pagina = texto(cliente.get(endereco))
+        assert "nadimplente" not in pagina, endereco
+        assert "Unidades em atraso" not in pagina, endereco
+        assert "102" not in pagina, endereco
+    postar(cliente, "/sair")
+    entrar(cliente, SINDICA)
+    assert "Unidades em atraso" in texto(cliente.get("/"))
 
 
 def test_ca03_1_sindico_cadastra_area_pela_tela(cliente, cenario, db):
@@ -314,6 +353,24 @@ def test_ca12_2_vizinho_nao_ve_nem_abre_a_ocorrencia(cliente, cenario):
     assert cliente.get("/ocorrencias/9999").status_code == 404
 
 
+def test_ca13_2_atrasada_aparece_primeiro_para_o_sindico(
+        cliente, cenario, relogio):
+    entrar(cliente, ANA)
+    postar(cliente, "/ocorrencias/nova", titulo="Goteira antiga",
+           descricao="Na garagem.")
+    relogio.avancar(hours=80)
+    postar(cliente, "/ocorrencias/nova", titulo="Lâmpada recente",
+           descricao="No corredor.")
+    postar(cliente, "/sair")
+
+    entrar(cliente, SINDICA)
+    painel = texto(cliente.get("/"))
+    assert "1 ocorrência com prazo de resposta vencido" in painel
+    lista = texto(cliente.get("/ocorrencias/"))
+    assert lista.index("Goteira antiga") < lista.index("Lâmpada recente")
+    assert lista.count("Atrasada") == 1
+
+
 def test_ca13_4_resolver_sem_resposta_mostra_o_erro(cliente, cenario):
     entrar(cliente, ANA)
     criada = postar(cliente, "/ocorrencias/nova", titulo="Goteira",
@@ -351,6 +408,21 @@ def test_ca14_1_comunicado_do_sindico_chega_ao_morador(cliente, cenario):
     assert "Limpeza da caixa d&#39;água" in mural
     assert "Quinta-feira, das 8h às 12h." in mural
     assert "Publicar comunicado" not in mural
+
+
+def test_ca15_2_tres_ultimos_comunicados_na_pagina_inicial(cliente, cenario,
+                                                          relogio):
+    entrar(cliente, SINDICA)
+    for titulo in ("Aviso um", "Aviso dois", "Aviso três", "Aviso quatro"):
+        postar(cliente, "/mural/", titulo=titulo, texto="Texto.")
+        relogio.avancar(hours=1)
+    postar(cliente, "/sair")
+    entrar(cliente, ANA)
+    inicio = texto(cliente.get("/"))
+    assert "Aviso um" not in inicio
+    assert (inicio.index("Aviso quatro") < inicio.index("Aviso três")
+            < inicio.index("Aviso dois"))
+    assert "Aviso um" in texto(cliente.get("/mural/"))
 
 
 def test_ca05_1_agenda_com_mes_absurdo_volta_para_o_mes_atual(cliente,
