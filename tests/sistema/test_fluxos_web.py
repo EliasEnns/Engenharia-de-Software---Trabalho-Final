@@ -38,6 +38,18 @@ def test_ca01_1_entrada_com_senha_certa_e_errada(cliente):
     assert "Olá, Ana do 101" in texto(inicio)
 
 
+def test_ca01_3_morador_nao_executa_acao_do_sindico(cliente, cenario, db):
+    entrar(cliente, ANA)
+    assert postar(cliente, "/cadastro/unidades",
+                  identificacao="999").status_code == 403
+    assert postar(cliente, f"/cadastro/unidades/{cenario.u101}/inadimplencia",
+                  inadimplente="0").status_code == 403
+    assert postar(cliente, "/mural/", titulo="Vendo sofá",
+                  texto="Tratar no 101").status_code == 403
+    assert [u["identificacao"] for u in repo.listar_unidades(db)] \
+        == ["101", "102", "201"]
+
+
 def test_ca01_4_acesso_desativado_derruba_a_sessao(cliente, cenario):
     entrar(cliente, ANA)
     sindica = cliente.application.test_client()
@@ -328,6 +340,17 @@ def test_ca13_6_morador_nao_trata_pela_tela(cliente, cenario, db):
 
 
 # ------------------------------------------------------- mural e histórico
+
+def test_ca14_1_comunicado_do_sindico_chega_ao_morador(cliente, cenario):
+    entrar(cliente, SINDICA)
+    postar(cliente, "/mural/", titulo="Limpeza da caixa d'água",
+           texto="Quinta-feira, das 8h às 12h.")
+    postar(cliente, "/sair")
+    entrar(cliente, ANA)
+    mural = texto(cliente.get("/mural/"))
+    assert "Limpeza da caixa d&#39;água" in mural
+    assert "Quinta-feira, das 8h às 12h." in mural
+    assert "Publicar comunicado" not in mural
 
 
 def test_ca05_1_agenda_com_mes_absurdo_volta_para_o_mes_atual(cliente,

@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 
 from solar.persistencia import repositorios as repo
-from solar.servicos import autenticacao, cadastro, ocorrencias, reservas
+from solar.servicos import autenticacao, cadastro, mural, ocorrencias, reservas
 from solar.servicos.erros import ErroDeNegocio, SemPermissao
 from tests.conftest import AGORA, SENHA, em
 
@@ -130,6 +130,39 @@ def test_ca04_1_atraso_marcado_pelo_sindico_vale_no_proximo_pedido(db,
 
 
 # ------------------------------------------------------------------- mural
+
+def test_ca14_1_comunicado_publicado_fica_no_topo(db, cenario):
+    mural.publicar(db, usuario=cenario.sindico, titulo="Antigo",
+                   texto="Primeiro aviso.", agora=AGORA)
+    mural.publicar(db, usuario=cenario.sindico, titulo="Novo",
+                   texto="Segundo aviso.", agora=AGORA + timedelta(hours=1))
+    primeiro = mural.listar(db, usuario=cenario.ana)[0]
+    assert primeiro["titulo"] == "Novo"
+    assert primeiro["autor"] == "Síndica"
+    assert primeiro["publicado_em"] == "2026-11-16 11:00:00"
+
+
+def test_ca14_1_comunicado_sem_titulo_ou_texto_e_recusado(db, cenario):
+    with pytest.raises(ErroDeNegocio):
+        mural.publicar(db, usuario=cenario.sindico, titulo=" ", texto="x",
+                       agora=AGORA)
+
+
+def test_ca14_2_morador_nao_publica(db, cenario):
+    with pytest.raises(SemPermissao):
+        mural.publicar(db, usuario=cenario.ana, titulo="Vendo sofá",
+                       texto="Tratar no 101.", agora=AGORA)
+    assert mural.listar(db, usuario=cenario.ana) == []
+
+
+def test_ca15_1_mural_lista_do_mais_novo_para_o_mais_antigo(db, cenario):
+    for dia, titulo in enumerate(["A", "B", "C", "D"]):
+        mural.publicar(db, usuario=cenario.sindico, titulo=titulo, texto="x",
+                       agora=AGORA + timedelta(days=dia))
+    assert [c["titulo"] for c in mural.listar(db, usuario=cenario.ana)] \
+        == ["D", "C", "B", "A"]
+    assert [c["titulo"] for c in mural.listar(db, usuario=cenario.ana,
+                                               limite=3)] == ["D", "C", "B"]
 
 
 # --------------------------------------------------------------- histórico

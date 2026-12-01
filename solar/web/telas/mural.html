@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Mural{% endblock %}
+{% block conteudo %}
+<h1>Mural de comunicados</h1>
+
+{% if sindico %}
+<section class="cartao">
+  <h2>Publicar comunicado</h2>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="titulo">Título</label>
+    <input type="text" id="titulo" name="titulo" maxlength="120" required>
+    <label for="texto">Texto</label>
+    <textarea id="texto" name="texto" required></textarea>
+    <div class="acoes"><button type="submit">Publicar</button></div>
+  </form>
+</section>
+{% endif %}
+
+{% for c in comunicados %}
+<article class="cartao">
+  <h2>{{ c.titulo }}</h2>
+  <p class="suave">{{ c.publicado_em|data_hora_br }} · {{ c.autor }}</p>
+  <p style="white-space:pre-line">{{ c.texto }}</p>
+</article>
+{% else %}
+<div class="cartao"><p class="suave">Nenhum comunicado publicado.</p></div>
+{% endfor %}
+{% endblock %}
