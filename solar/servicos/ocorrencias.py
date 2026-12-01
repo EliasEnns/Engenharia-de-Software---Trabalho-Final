@@ -7,6 +7,9 @@ from . import eh_sindico
 from .erros import ErroDeNegocio, NaoEncontrado, SemPermissao
 
 
+TAMANHO_MAXIMO_ASSUNTO = 120
+
+
 def _instante(texto):
     return datetime.fromisoformat(texto) if texto else None
 
@@ -37,6 +40,9 @@ def registrar(db, *, usuario, titulo: str, descricao: str, agora: datetime,
         raise NaoEncontrado("Unidade não encontrada.")
     if not titulo or not descricao:
         raise ErroDeNegocio("Informe o assunto e a descrição.")
+    if len(titulo) > TAMANHO_MAXIMO_ASSUNTO:
+        raise ErroDeNegocio(f"O assunto pode ter no máximo "
+                            f"{TAMANHO_MAXIMO_ASSUNTO} caracteres.")
     ocorrencia_id = repo.inserir_ocorrencia(
         db, unidade_id=unidade_id, registrada_por=usuario["id"],
         titulo=titulo, descricao=descricao,
