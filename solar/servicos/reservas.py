@@ -47,10 +47,19 @@ def solicitar(db, *, usuario, area_id, data: date, agora: datetime,
     if unidade_id is None:
         raise ErroDeNegocio("Escolha a unidade da reserva.")
 
-    resultado = _conferir_e_gravar(db, usuario, unidade_id, area_id, data,
-                                   agora)
-    db.commit()
-    return resultado
+    # Trava o banco para escrita até o fim do pedido. Sem isso, dois
+    # pedidos simultâneos poderiam ser conferidos antes de qualquer um
+    # ser gravado, e os dois passariam.
+    if not db.in_transaction:
+        db.execute("BEGIN IMMEDIATE")
+    try:
+        resultado = _conferir_e_gravar(db, usuario, unidade_id, area_id,
+                                       data, agora)
+        db.commit()
+        return resultado
+    except Exception:
+        db.rollback()
+        raise
 
 
 def _conferir_e_gravar(db, usuario, unidade_id, area_id, data,
